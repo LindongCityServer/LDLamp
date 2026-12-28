@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LD Lamp Lite · 拼装图册</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f4f1;color:#172f34;margin:0;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{display:grid;grid-template-columns:1fr 350px;min-height:100dvh}aside{grid-column:2;grid-row:1;padding:32px 28px;background:#fff;box-shadow:-1px 0 #d6dedb;display:flex;flex-direction:column}
+section{grid-column:1;grid-row:1;position:sticky;top:0;height:100dvh;overflow:hidden;background:radial-gradient(#bfcac984 0.75px,transparent 1px) 50% 50%/23px 23px,radial-gradient(ellipse,#fff,#e3eae9)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:7px}header{margin-bottom:24px;font-weight:700;letter-spacing:1px}header b{color:#008579}
+small,.meta,footer{font-size:12px;color:#5b7172}.meta{position:absolute;left:24px;right:24px;pointer-events:none;user-select:none;display:flex;justify-content:space-between;align-items:center}
+#top{top:20px}#bottom{bottom:20px}#tag,code{font:600 13px Consolas,monospace;letter-spacing:1px}
+#tag{background:#173539;color:#fff;padding:5px 10px;border-radius:4px}
+button,select{font:inherit;font-size:14px;color:#173539;background:#fff;border:1px solid #cedad7;border-radius:7px;height:40px;cursor:pointer}
+button{min-width:40px;padding:0 10px}button:hover,select:hover{background:#e7f6f1}button[aria-pressed=true]{background:#087568;color:white;border-color:#087568}select{min-width:0;flex:1;padding:0 8px}
+h1{font-size:25px;margin:25px 0 3px;line-height:1.35}h2{font-size:12px;letter-spacing:.1em;color:#50696c;margin:20px 0 6px;font-weight:500}
+#dims{display:flex;gap:4px 16px;flex-wrap:wrap;color:#01796c;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}#dims:has(>span:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}p{font-size:14px;margin:0 0 22px;color:#425a5e}hr{border:none;border-top:1px solid #e0e7e5;width:100%;margin:22px 0 0}
+#tools{margin-top:auto}#tools button{flex:1;padding:0 4px;white-space:nowrap}#detail{min-width:73px}footer{margin-top:14px}#ruler{display:inline-block;border:1px solid #496365;border-top:none;height:6px;margin:0 8px 2px 0}
+@media(max-width:800px){main{display:flex;flex-direction:column}section{height:56dvh;position:relative}aside{padding:18px 22px}header{margin-bottom:12px}h1{font-size:21px;margin-top:16px}h2{margin-top:10px}hr{margin-top:12px}.meta{left:14px;right:14px}#top{top:12px}#bottom{bottom:12px}#tools{order:-1;margin-bottom:12px}#tools button{height:34px}}
+</style>
+<main>
+<section><canvas id="screen" aria-label="拖动旋转路灯模型"></canvas><div class="meta" id="top"><span id="tag"></span><code id="pose"></code></div><div id="bottom" class="meta"><span><i id="ruler"></i><span id="unit"></span></span><span id="counts"></span></div></section>
+<aside>
+<header><span>LD Lamp Lite <b>／</b> 拼装图册</span><small id="count"></small></header>
+<nav><button id="prev" aria-label="上一款">←</button><select aria-label="选择路灯" id="choice"></select><button id="next" aria-label="下一款">→</button></nav>
+<h1 id="name"></h1><small id="source"></small>
+<button id="paint" style="margin-top:14px"></button><hr><h2>搭建参数</h2><div id="dims"></div>
+<h2>组装方法</h2><p id="note"></p>
+<div id="tools" class="line"><button id="detail">灯臂特写</button><button id="radio">4G</button><button id="front">正视</button><button id="reset">重置</button></div>
+<footer>拖动旋转 · 滚轮或双指缩放 · 双击复位<br>点 4G 切换圆头特写，Shift 拖动平移 · 每格对应 1 米</footer>
+</aside></main>
+<script>
+'use strict';
+const {M,D,C}=__PACK__, ids=Object.keys(D), $=id=>document.getElementById(id), cv=$('screen'), select=$('choice');
+let nodeIndex=-1;let key,yaw,pitch,zoom,px,py,focus,faces,base,clip,queue=false;
+const rad=Math.PI/180, limit=(x,a,b)=>Math.max(a,Math.min(b,x)), color=C.map(s=>s.match(/../g).map(x=>parseInt(x,16)/255));
+const gl=cv.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+let ctx,program;
+if(gl){
+  program=gl.createProgram();
+  for(const [kind,src] of [[gl.VERTEX_SHADER,'attribute vec3 a,c;varying mediump vec3 hue;void main(){gl_Position=vec4(a,1.);hue=c;}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying mediump vec3 hue;void main(){gl_FragColor=vec4(hue,1.);}']]){
+    const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(program,s);
+  }
+  gl.linkProgram(program);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  ['a','c'].forEach((n,i)=>{const l=gl.getAttribLocation(program,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,12*i)});
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+}else ctx=cv.getContext('2d');
+
+let poleTone=3;
+$('paint').onclick=()=>{poleTone=({0:1,1:3,3:0})[poleTone];build();schedule()};
+function build(){
+  $('paint').textContent='竖杆 · '+['冷银灰','炭黑','','国标蓝'][poleTone]+'　↻ 换色';
+  faces=[];
+  const region=/^arm/;
+  for(const [g,i,x,y,z,w,h,d,rx,ry,rz] of M[key]){
+    const [a,b,c]=[rx,ry,rz].map(v=>v*rad), [A,B,H]=[a,b,c].map(Math.cos), [u,v,t]=[a,b,c].map(Math.sin);
+    const R=(x,y,z)=>{let X=x*H-y*t,Y=x*t+y*H;return [X*B+z*v,Y,z*B-X*v]};
+    const pts=Array.from({length:8},(_,j)=>R(j&1?w/2:-w/2,j&2?h/2:-h/2,j&4?d/2:-d/2).map((v,k)=>v+[x,y,z][k]));
+    for(const [q,n] of [[[0,2,6,4],[-1,0,0]],[[1,3,7,5],[1,0,0]],[[0,1,5,4],[0,-1,0]],[[2,3,7,6],[0,1,0]],[[0,1,3,2],[0,0,-1]],[[4,5,7,6],[0,0,1]]]){
+      const N=R(...n), light=i===2?1:.82+.15*N[1]+.16*N[2]-.23*N[0];
+      faces.push({p:q.map(j=>pts[j]),n:N,c:color[g==='pole'?poleTone:i].map(x=>Math.min(1,x*light+.02)),arm:region.test(g)});
+    }
+  }
+}
+function frame(){
+  let p=faces.filter(f=>!focus||f.arm).flatMap(f=>f.p);
+  if(!p.length||key.startsWith('T33'))p=faces.flatMap(f=>f.p);
+  const range=[0,1,2].map(k=>{let lo=Infinity,hi=-Infinity;for(const v of p){lo=Math.min(lo,v[k]);hi=Math.max(hi,v[k])}return [lo,hi]});
+  base=range.map(([l,h])=>(l+h)/2);
+  let [w,h,d]=range.map(([l,h])=>h-l);
+  clip=[Math.hypot(w,d),h,d];
+}
+function schedule(){if(!queue){queue=true;requestAnimationFrame(draw)}}
+function draw(){
+  queue=false;
+  const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);
+  if(!W||!H)return;
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  const Y=yaw*rad,E=pitch*rad,a=Math.cos(Y),b=Math.sin(Y),e=Math.cos(E),s=Math.sin(E);
+  function rotate([x,y,z]){const Z=z*a-x*b;return [x*a+z*b,y*e-Z*s,y*s+Z*e]}
+  const scale=Math.min(.83*W/clip[0],.78*H/Math.max(clip[1],.38*clip[0]+.25*clip[2]))*zoom;
+  const convert=p=>{const [x,y,z]=rotate(p.map((q,j)=>q-base[j]));return [(x*scale+px)*2/W,(y*scale-py)*2/H,-z/30000]};
+  const verts=[], polys=[];
+  for(const f of faces){
+    const n=rotate(f.n);if(n[2]<=0)continue;
+    const q=f.p.map(convert),c=f.c.map(x=>Math.min(1,x*(.94+.1*n[2]-.07*n[0])));
+    if(gl){for(const j of [0,1,2,0,2,3])verts.push(...q[j],...c)}
+    else polys.push([q.reduce((s,v)=>s+v[2],0),q,'rgb('+c.map(x=>Math.round(x*255)).join(',')+')']);
+  }
+  if(gl){
+    gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
+  }else{
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(const [,q,c] of polys.sort((a,b)=>b[0]-a[0])){
+      ctx.fillStyle=c;ctx.beginPath();for(const [x,y] of q)ctx.lineTo((1+x)*cv.width/2,(1-y)*cv.height/2);ctx.closePath();ctx.fill();
+    }
+  }
+  const unit=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].filter(x=>x*scale<Math.min(110,W*.26)).pop()||.1;
+  $('unit').textContent=unit>=1000?unit/1000+' m':unit+' mm';$('ruler').style.width=unit*scale+'px';
+  $('pose').textContent=Math.round(yaw%360)+'° / '+Math.round(pitch)+'°';
+}
+function reset(detail=false){
+  nodeIndex=-1;$('radio').setAttribute("aria-pressed","false");focus=detail;zoom=1;px=py=0;yaw=D[key].angle;pitch=detail?-25:D[key].el;
+  if(key.startsWith('T33')&&detail){yaw=0;pitch=-90}
+  if(detail)pitch=24;
+  $('detail').textContent=focus?'返回全貌':'灯头特写';
+  $('detail').setAttribute('aria-pressed',String(focus));frame();schedule();
+}
+function pick(id){
+  key=id;select.value=id;
+  poleTone=id==='JG-01'?3:M[id].find(b=>b[0]==='pole')[1];
+  for(const item of ['name','source','note'])$(item).textContent=D[id][item];
+  $('dims').replaceChildren(...D[id].dims.split('　').map(v=>Object.assign(document.createElement('span'),{textContent:v})));
+  $('tag').textContent=id;$('count').textContent=(ids.indexOf(id)+1)+' / '+ids.length;
+  $('counts').textContent=M[id].length+' 个长方体';
+  build();reset();
+}
+for(const [prefix,label] of [['JG','多杆合一'],['NJ','南京'],['SY','沈阳'],['MX','扩展'],['SH','上海'],['HZ','杭州'],['T33','模组灯头']]){
+  if(!ids.some(k=>k.startsWith(prefix)))continue;
+  const g=document.createElement('optgroup');g.label=label;
+  ids.filter(k=>k.startsWith(prefix)).forEach(k=>g.append(new Option(k+'  '+D[k].name,k)));select.append(g);
+}
+select.onchange=()=>pick(select.value);
+for(const [btn,d] of [['prev',-1],['next',1]])$(btn).onclick=()=>pick(ids[(ids.indexOf(key)+ids.length+d)%ids.length]);
+$('reset').onclick=cv.ondblclick=()=>reset();$('detail').onclick=()=>reset(!focus);
+$('radio').onclick=()=>{
+ const nodes=M[key].filter(o=>o[0].endsWith('_4g')).filter((_,j)=>j%8===0);
+ if(!nodes.length)return;
+ const next=(nodeIndex+1)%nodes.length;
+ reset(true);nodeIndex=next;
+ const item=nodes[next];
+ base=[item[2],item[3]+22,item[4]];
+ clip=[285,232,240];pitch=22;yaw=-item[9]-25;
+ $('radio').setAttribute('aria-pressed','true');schedule();
+};
+$('front').onclick=()=>{reset();yaw=pitch=px=py=0;zoom=1;schedule()};
+let touches=new Map();
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])};
+cv.onpointercancel=cv.onpointerup=cv.onlostpointercapture=e=>touches.delete(e.pointerId);
+cv.onpointermove=e=>{
+  const p=touches.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1],q=[e.clientX,e.clientY];
+  if(touches.size>1){
+    const other=[...touches.values()].find(t=>t!==p),dist=t=>Math.max(1,Math.hypot(t[0]-other[0],t[1]-other[1]));
+    zoom=limit(zoom*dist(q)/dist(p),.2,25);px+=dx/2;py+=dy/2;
+  }else if(e.shiftKey||e.buttons===2){px+=dx;py+=dy}
+  else{yaw+=dx*.38;pitch=limit(pitch+dy*.35,-90,90)}
+  touches.set(e.pointerId,q);schedule();
+};
+cv.oncontextmenu=e=>e.preventDefault();
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();const box=cv.getBoundingClientRect(),z=limit(zoom*Math.exp(-e.deltaY*(e.deltaMode ? .04 : .0014)),.2,25);
+  px+=(e.clientX-box.left-box.width/2-px)*(1-z/zoom);py+=(e.clientY-box.top-box.height/2-py)*(1-z/zoom);zoom=z;schedule()
+},{passive:false});
+new ResizeObserver(schedule).observe(cv);pick(ids.includes(location.hash.slice(1))?location.hash.slice(1):'JG-01');
+</script></html>

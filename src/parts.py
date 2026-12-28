@@ -4,7 +4,7 @@ import json,math,numpy as np
 from PIL import Image,ImageDraw
 root=Path(__file__).resolve().parents[1]
 keys=['steel','ink','led','blue']
-colors=['bfc5c9','343c46','fff0bf','175a95']
+colors=['bfc5c9','343c46','fff0bf','104376']
 RGB=np.array([list(bytes.fromhex(v)) for v in colors],float)
 I=np.eye(3)
 def rx(a):return np.array([[1,0,0],[0,cos(a),-sin(a)],[0,sin(a),cos(a)]])
@@ -24,26 +24,27 @@ def model(t):
  def lamp(x,y,L,W,theta):
   def at(u,v,w,h,d,l=False,delta=0):
    b(np.array([x,y,0])+rz(theta)@[u,v,0],(w,h,d),theta+delta,l)
-  if t=='A':
-   # Separate rear chamber and open transverse fin channels.
-   at(119,5,250,100,200)
-   at(431,7,420,45,308)
-   for i in range(5):at(276+78*i,40,41,21,265)
-   for i in range(3):at(293+137*i,-23,123,25,249,True,(-4,0,4)[i])
+  if t=='B':
+   at(75,0,168,80,129)
+   at(233,5,281,60,232)
+   at(359,7,95,42,190)
+   at(404,6,51,28,134)
+   at(239,-32,236,21,208,True)
    return
-  at(L*.46,10,L*.93,51,W-52)
-  at(L*.5,9,L*.80,43,W)
-  at(L*.955,11,L*.09,36,W*.64)
-  at(L*.19,-14,L*.34,76,W*.68)
-  for j in range(2):at(L*(.51+.295*j),-27,L*.275,30,W-71,True,(-5,5)[j])
- if t=='P':b((0,500,0),(250,1000,250))
- if t=='A':
-  run([(124,500),(910,500),(1360,641)],73,74)
-  lamp(1336,633,646,305,12.5)
- if t=='B':
-  b((185,500,0),(125,92,97))
-  run([(124,500),(830,500),(990,539),(1200,654),(1430,709)],70,76)
-  lamp(1398,702,571,290,10)
+  at(101,0,216,82,126)
+  at(311,5,367,60,232)
+  at(477,7,131,42,190)
+  at(529,6,81,28,134)
+  at(328,-32,307,21,208,True)
+ if t=='P':b((0,500,0),(280,1000,280))
+ if t in 'AB':
+  # Shanghai A.4.3-11. Socket datum at 140 mm, 1500 mm to insertion.
+  b((161,500,0),(54,98,108))
+  pts=[(140+1500*(763-u)/548,500+1500*(384-v)/548) for u,v in [(763,384),(661,377),(568,350),(487,308),(412,263),(326,229),(258,211),(215,205)]]
+  if t=="B":pts=pts[:5]+[(1255,893)]
+  for aa,bb in zip(pts,pts[1:]):run([aa,bb],76,76)
+  if t=="B":lamp(1215,877,430,232,15)
+  else:lamp(1410,946,570,232,9)
  if t=='C':
   b((147,419,0),(57,387,158))
   run([(134,315),(255,577),(432,772),(697,880),(1180,961),(1450,1005)],79,111)
@@ -59,17 +60,21 @@ def model(t):
   for n in (0,1):case(491+n*185,-38,178,29,186,True,-4+8*n)
  if t!='P':
   # Vertical controller. Rigid socket pad seats into the inclined back cover.
-  x0,y0,ang,u,h={'A':(1336,633,12.5,115,55),'B':(1398,702,10,107,35.5),'C':(1118,949,9.1,199,39.5)}[t]
+  x0,y0,ang,u,h={'A':(1410,946,9,106,41),'B':(1215,877,15,78,41),'C':(1118,949,9.1,199,39.5)}[t]
   point=np.array([x0,y0,0])+rz(ang)@[u,h,0]
   top=point[1]+14
   b((point[0],top-14,0),(85,28,81))
-  for j,(D,Y,H) in enumerate([(86.,0.,18.),(80.,18.,44.4)]):
+  for j,(D,Y,H) in enumerate(([(86.,0.,62.4)] if t in "AB" else [(86.,0.,18.),(80.,18.,44.4)])):
    D*=cos(pi/8)
    for yaw in (0,45,90,135):
     b((point[0],top+Y+H/2,0),(D,H,D*tan(pi/8)),yaw,'ring' if not j else 'node')
+ if t=='B':
+  # 865 mm beam end vs 140 mm pole face; move the entire assembly unchanged.
+  for c,_,_,_ in p:c[0]+=725
+  p[0]=(np.array([858.,500.,0.]),np.array([68.,126.,126.]),0,False)
  return p
 parts={t:model(t) for t in 'PABC'}
-names={'P':'标准杆','A':'斜直挑','B':'浅弯挑','C':'回钩挑'}
+names={'P':'标准杆','A':'长弧 · 立杆直装','B':'长弧 · 横杆延长','C':'回钩挑'}
 # height H, root cell level is H-1-offset. 0 east,1 north,2 west,3 south.
 rows=[
 ('SH','沿街单挑',10,'B2',1,'浦东云台路单侧照明参考'),

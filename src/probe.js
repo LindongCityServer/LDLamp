@@ -40,13 +40,20 @@ function wait(){
   try{if(!dim.getBlock({x:a,y:60,z}))return system.runTimeout(wait,10)}catch{return system.runTimeout(wait,10)}
  }
  if(MODE==='mix'){
+  dim.runCommand('time set midnight');
+  for(let i=0;i<3;i++)dim.getBlock({x:30+i*40,y:120,z:30}).setPermutation(Perm.resolve('ldlamp:'+['straight','sweep','hook'][i]));
   const ids=['ldlamp:pole','ldlamp:hook','lds:arm_x','lds:round','ldsy:custom_n','ldlamp:sweep','ldlamp:straight'];
   const points=[[10,100,10],[11,100,10],[9,100,10],[9,100,11],[10,99,11],[10,100,9],[10,100,11]];
   for(let i=0;i<ids.length;i++){
    const p=points[i];dim.getBlock({x:p[0],y:p[1],z:p[2]}).setPermutation(Perm.resolve(ids[i]));
   }
   system.runTimeout(()=>{const back=points.map(p=>dim.getBlock({x:p[0],y:p[1],z:p[2]}).typeId);
-   log("MIX "+JSON.stringify(back));if(back.join(',')===ids.join(','))log('DONE');},35);
+   for(let i=0;i<3;i++){
+    const levels=[0,1,5,10,15].map(d=>dim.getBlock({x:30+i*40,y:120-d,z:30}).getLightLevel());
+    log('LIGHT '+i+' '+levels);
+    if(levels[1]<14||levels[3]<5)throw Error('low light');
+   }
+   log("MIX " +JSON.stringify(back));if(back.join(',')===ids.join(','))log('DONE');},35);
   return;
  }
  rest()

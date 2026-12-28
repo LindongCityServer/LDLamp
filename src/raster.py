@@ -14,6 +14,7 @@ def view(k,w,h,az=None,el=None,scale=None,ss=2,shade=True):
  if scale is not None:S=min(S,scale)
  origin=np.array([w/2,h-6,0])-np.array([(hi[0]+lo[0])/2,hi[1],0])*S
  if k.startswith('T'):origin[1]=(h-(hi[1]+lo[1])*S)*.5
+ S=scale;origin=np.array([w*.5,h*.5,0])-R@d["target"]*S
  P=(P*S+origin)*ss;B*=S*ss
  W,H=w*ss,h*ss
  depth=np.full((H,W),-1e7,np.float32)
@@ -31,6 +32,7 @@ def view(k,w,h,az=None,el=None,scale=None,ss=2,shade=True):
    det=u[0]*v[1]-u[1]*v[0]; U=(x*v[1]-y*v[0])/det; Vv=(y*u[0]-x*u[1])/det
    Z=q[2]+U*u[2]+Vv*v[2];zz=depth[y0:y1,x0:x1]
    m=(U>=0)&(Vv>=0)&(U<=1)&(Vv<=1)&(Z>zz)
+   if b[0]=='shaft' and a==0:continue
    if not m.any():continue
    zz[m]=Z[m]
    norm=Ns[:,a]*sg
@@ -39,6 +41,7 @@ def view(k,w,h,az=None,el=None,scale=None,ss=2,shade=True):
    if keys[b[3]] in ('stop','go','led','sun','ivory','ceramic','opal'):fac=1.02;spec=0
    if b[3]==0:fac=.79*fac+.18;spec*=.22
    col=RGB[b[3]]*fac+spec
+   if b[0]=="led" and a==1 and sg==-1:col=np.array([255,244,203])
    pixels[y0:y1,x0:x1][m]=[*np.clip(col,0,255).astype('uint8'),255]
  if shade:
   y,x=np.where(pixels[:,:,3]>0)

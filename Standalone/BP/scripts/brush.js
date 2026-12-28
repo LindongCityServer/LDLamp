@@ -1,4 +1,4 @@
-import { world, system } from "@minecraft/server";
+import { world, system, BlockPermutation } from "@minecraft/server";
 const lamp = new Set(["ldlamp:pole","ldlamp:straight","ldlamp:sweep","ldlamp:hook"]);
 function nextFinish(p,id) {
   const black=p.getState('ldlamp:black');
@@ -13,10 +13,16 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e => {
   if (e.itemStack?.typeId !== "minecraft:brush" || !lamp.has(e.block.typeId)) return;
   e.cancel = true;
   if (e.isFirstEvent === false) return;
+  const swap = e.player.isSneaking;
   const b = e.block;
   system.run(() => {
     if (!b.isValid || !lamp.has(b.typeId)) return;
     const p = b.permutation;
+    if (swap && (b.typeId==='ldlamp:straight'||b.typeId==='ldlamp:sweep')) {
+      const target=b.typeId==='ldlamp:straight'?'ldlamp:sweep':'ldlamp:straight';
+      b.setPermutation(BlockPermutation.resolve(target,p.getAllStates()));
+      return;
+    }
     b.setPermutation(nextFinish(p,b.typeId));
   });
 });

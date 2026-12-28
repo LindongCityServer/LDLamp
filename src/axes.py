@@ -32,8 +32,19 @@ def generate():
  geo=obj['minecraft:geometry'][0]
  geo['description']['identifier']='geometry.ldlamp.beam'
  uv=geo['bones'][0]['cubes'][0]['uv']
- geo['bones'][0]['cubes']=[dict(origin=o,size=s,uv=uv) for o,s in [([-8,7.175,-.825],[16,1.65,1.65]),([-14.05,7.21,-.79],[28.1,1.58,1.58])]]
+ geo['bones'][0]['cubes']=[dict(origin=o,size=s,uv=uv) for o,s in [([-13.84,7.08,-.92],[27.68,1.84,1.84])]]
  (p.parent/'beam.geo.json').write_text(json.dumps(obj),encoding='utf8')
+ # Opaque octagonal extrusion. Each prism contributes exactly two exterior walls.
+ obj=json.loads(p.read_bytes())
+ walls=[]
+ for width,depth,angle in [(210,280,0),(210,280,90),(35*2**.5,245*2**.5,45),(35*2**.5,245*2**.5,-45)]:
+  w,z=width*.016,depth*.016
+  face={f:dict(uv=[3,3],uv_size=[2,2]) for f in ('north','south','up','down')}
+  cube=dict(origin=[-w/2,0,-z/2],size=[w,16,z],uv=face)
+  if angle:cube.update(rotation=[0,angle,0],pivot=[0,8,0])
+  walls.append(cube)
+ obj['minecraft:geometry'][0]['bones'][0]['cubes']=walls
+ p.write_text(json.dumps(obj),'utf8')
  with (base/'BP/scripts/brush.js').open('a',encoding='utf8') as f:
   f.write("""
 system.beforeEvents.startup.subscribe(({blockComponentRegistry}) => {

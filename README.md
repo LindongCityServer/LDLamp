@@ -1,13 +1,19 @@
-# LD Lamp Lite · Axis
+# LD Lamp Lite
 
-Minecraft 基岩版模块化市政路灯，支持原版刷子换色与可选 PBR。用 4 种方块搭建竖杆、独立横杆和三种带灰色 4G 圆头的灯臂。
+[下载 0.4.12](https://github.com/LindongCityServer/LDLamp/releases/tag/v0.4.12) · [使用说明](使用说明.md) · [MIT](LICENSE)
 
-![上海、南京、沈阳拼装示例](previews/blue.png)
+![三色实体切角离线渲染](previews/section.png)
 
-## 安装
+## LD Lamp Lite Axis 0.4.12
 
-基岩版 1.26.60 导入 [主包](LD-Lamp-Lite-Axis.mcaddon)，在世界中启用行为包和资源包。需要 PBR 时，将 [PBR 包](LD-Lamp-Lite-PBR.mcpack) 放在基础资源包上方。
+适用于 Minecraft 基岩版 1.26.60。下载 **LD-Lamp-Lite-Axis-0.4.12.mcaddon**，导入并启用行为包和资源包。主包内置 PBR，单独的 mcpack 仅供材质分发。更新时请停用旧的 PBR 覆盖包。
 
-下载 [三维图册](viewer.html) 后用浏览器打开，可旋转查看 30 组拼装并预览竖杆换色。
+- 280 mm 方杆采用 35 mm 实体切角，三种漆色共用八个侧面。独立横杆宽 115 mm。
+- A 型直接安装在立杆侧面。延长时先侧放 P，再在末端安装 B 型。C 型为回钩臂。
+- 原版刷子逐块换色。潜行时用刷子点击 A 或 B 可互换安装方式，保留方向与颜色。旧版 B 型直装灯请刷为 A 型。
+- 灯面保持暖白，PBR 自发光通道为 255，原版光照等级为 15。
+- 保留 4 个方块 ID 和 32 种注册状态。修复 B 型灯头越界，并加入四向模型边界检查。
 
-[使用与构建说明](使用说明.md) · [测试记录](测试记录.md) · [MIT 许可证](LICENSE)
+实体切角使每节竖杆从 2 个长方体增加至 4 个。未重新进行大规模性能测试。
+
+仓库中的 viewer.html、配方表和旧图册保留作历史设计参考，当前安装方式以上文为准。

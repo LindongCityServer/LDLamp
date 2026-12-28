@@ -5,10 +5,18 @@ from itertools import product
 joint.build()
 base=root/'Standalone'
 def read(f):return json.loads((base/f).read_bytes())
+cat=read('BP/item_catalog/crafting_item_catalog.json')['minecraft:crafting_items_catalog']['categories'][0]
+group=cat['groups'][0]
+gid=group['group_identifier']['name']
+assert cat['category_name']=='construction' and group['group_identifier']['icon']==group['items'][0]=='ldlamp:pole'
+assert len(set(group['items']))==len(group['items'])==4
+for locale in ('zh_CN','en_US'):
+ assert gid+'=LD Lamp' in (base/f'RP/texts/{locale}.lang').read_text('utf8')
 states=0
 for g in sorted((base/'BP/blocks').glob('*.json')):
  block=json.loads(g.read_bytes())['minecraft:block']
  desc=block['description']
+ assert desc['identifier'] in group['items'] and desc['menu_category']==dict(category='construction',group=gid)
  states+=math.prod(len(v) for v in desc['states'].values())*(4 if desc.get('traits') else 1)
  assert 'minecraft:light_emission' not in block['components']
 assert states==32 and len(list((base/'BP/blocks').glob('*.json')))==4

@@ -1,12 +1,12 @@
 from parts import *
 import uuid,zipfile,io,csv
-version=[0,4,0]
+version=[0,4,1]
 def uid(tag):return str(uuid.uuid5(uuid.NAMESPACE_URL,'urn:ldlamp:lite:'+tag))
 def dump(base,path,obj):
  p=root/"Standalone"/base/path;p.parent.mkdir(parents=True,exist_ok=True)
  p.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')) if not isinstance(obj,str) else obj,encoding='utf8')
 for pack in ('BP','RP','PBR'):
- m=dict(format_version=2,header=dict(name='LD Lamp Lite · '+pack,description='市政照明 0.4  /  Silver + Carbon + Blue poles',uuid=uid(pack),version=version,min_engine_version=[1,26,60]),modules=[dict(uuid=uid(pack+'-module'),type='data' if pack=='BP' else 'resources',version=version)])
+ m=dict(format_version=2,header=dict(name='LD Lamp Lite · '+pack,description='市政照明 0.4.1  /  Silver + Carbon + Blue poles',uuid=uid(pack),version=version,min_engine_version=[1,26,60]),modules=[dict(uuid=uid(pack+'-module'),type='data' if pack=='BP' else 'resources',version=version)])
  if pack=='BP':
   m['modules'].append(dict(uuid=uid('brush'),type='script',language='javascript',entry='scripts/brush.js',version=version))
   m['dependencies']=[dict(uuid=uid('RP'),version=version),dict(module_name='@minecraft/server',version='2.11.0')]
@@ -54,7 +54,12 @@ def vals(a):return np.round(a,6).tolist()
 def mat(j):
  def m(idx):return dict(texture=['ldlamp_silver','ldlamp_carbon'][idx],render_method='opaque')
  return {'*':m(j),'silver':m(0)} if t!='P' else {'*':m(j)}
-for t,id0 in zip('PABC',('pole','straight','sweep','hook')):
+ids=('pole','straight','sweep','hook')
+group=dict(group_identifier=dict(icon='ldlamp:pole',name='ldlamp:lights'),items=['ldlamp:'+i for i in ids])
+dump('BP','item_catalog/crafting_item_catalog.json',{'format_version':'1.21.60','minecraft:crafting_items_catalog':dict(categories=[dict(category_name='construction',groups=[group])])})
+lang['zh_CN']='ldlamp:lights=LD Lamp · 市政路灯\n'
+lang['en_US']='ldlamp:lights=LD Lamp · Street Lighting\n'
+for t,id0 in zip('PABC',ids):
  ident='ldlamp:'+id0;geo='geometry.ldlamp.'+id0
  cubes=[];nodes=[];verts=[]
  for c,d,a,led in parts[t]:
@@ -82,7 +87,7 @@ for t,id0 in zip('PABC',('pole','straight','sweep','hook')):
  assert np.min(np.minimum([8,16,8],v.max(0))-np.maximum([-8,0,-8],v.min(0)))>=1
  print(t,len(cubes)+len(nodes),v.min(0).round(3),v.max(0).round(3))
  dump('RP','models/blocks/'+id0+'.geo.json',{'format_version':'1.21.0','minecraft:geometry':[dict(description=dict(identifier=geo,texture_width=16,texture_height=16,visible_bounds_width=3,visible_bounds_height=3,visible_bounds_offset=[0,.5,0]),bones=[dict(name='body',pivot=[0,0,0],cubes=cubes)]+([dict(name='controller_4g',pivot=[0,0,0],cubes=nodes)] if nodes else []))]})
- desc=dict(identifier=ident,menu_category=dict(category='construction'),states={'ldlamp:black':[False,True]})
+ desc=dict(identifier=ident,menu_category=dict(category='construction',group='ldlamp:lights'),states={'ldlamp:black':[False,True]})
  pole=t=='P'
  if not pole:desc['traits']={'minecraft:placement_direction':{'enabled_states':['minecraft:cardinal_direction'],'y_rotation_offset':180}}
  box=dict(origin=[-2,0,-2],size=[4,16,4]) if pole else dict(origin=[-2,{'A':7,'B':7,'C':4}[t],-8],size=[4,{'A':9,'B':9,'C':12}[t],16])

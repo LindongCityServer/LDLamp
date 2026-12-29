@@ -1,3 +1,15 @@
+# LD Lamp Axis 0.9.0
+
+[安装包](releases/0.9.0/LD-Lamp-Axis-0.9.0.mcaddon) · [使用说明](releases/0.9.0/使用说明.md) · [离线 Studio](releases/0.9.0/LDLamp-Studio.html) · [八楼优化节目](releases/0.9.0/混合照明节目.zip)
+
+普通照明优先。新手可从 64×32 静态欢迎词开始。320 盏灯同时开关时，推荐使用优化节目，拆帧会延长播放周期。
+
+[简易与专业操作表](releases/0.9.0/LAMP-01/LAMP-01.md) · [混合压测](releases/0.9.0/混合压测.md) · [回归验证](releases/0.9.0/回归验证.md) · [校验清单](releases/0.9.0/sha256.txt)
+
+发行目录内 BP、RP 为安装包解出的原始文件。下载完整仓库后可双击 LAMP-01/check.cmd 只读复核。压测数据来自历史隔离 BDS 记录。
+
+---
+
 # LD Lamp Lite
 
 [下载 0.4.12](https://github.com/LindongCityServer/LDLamp/releases/tag/v0.4.12) · [使用说明](使用说明.md) · [MIT](LICENSE)

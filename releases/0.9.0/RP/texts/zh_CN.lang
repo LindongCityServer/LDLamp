@@ -1,0 +1,11 @@
+ldlamp:lights=LD Lamp · 市政路灯
+tile.ldlamp:pole.name=LD Lamp · P 标准杆
+tile.ldlamp:straight.name=LD Lamp · A 长弧 · 立杆直装
+tile.ldlamp:sweep.name=LD Lamp · B 长弧 · 横杆延长
+tile.ldlamp:hook.name=LD Lamp · C 回钩挑
+
+tile.ldlamp:facade.name=LD Lamp · 建筑亮化灯具
+
+tile.ldlamp:fixture.name=LD Lamp · 通用照明灯具
+
+tile.ldlamp:control.name=LD Lamp · 智能照明控制柜

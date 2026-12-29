@@ -1,0 +1,11 @@
+ldlamp:lights=LD Lamp · Street Lighting
+tile.ldlamp:pole.name=LD Lamp · P Pole
+tile.ldlamp:straight.name=LD Lamp · A Straight
+tile.ldlamp:sweep.name=LD Lamp · B Sweep
+tile.ldlamp:hook.name=LD Lamp · C Hook
+
+tile.ldlamp:facade.name=LD Lamp · 建筑亮化灯具
+
+tile.ldlamp:fixture.name=LD Lamp · 通用照明灯具
+
+tile.ldlamp:control.name=LD Lamp · 智能照明控制柜

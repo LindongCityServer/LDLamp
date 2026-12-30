@@ -1,3 +1,17 @@
+# LDLamp 1.1.5
+
+统一节目单支持灯效、文字、图案、收藏节目和日常照明。透明点阵屏每格使用两个模型面，保留 8×8 点阵和 25% 发光覆盖率。远景和透明排序仍需客户端验证。
+
+使用基岩版 1.26.60 和 Beta APIs。升级前备份世界、旧包与自定义内容。安装附件中的 mcaddon，或同时更新行为包和资源包。资源包内含 PBR 材质，保留原有 PBR 设置。校验值见 SHA256SUMS.txt。
+
+当前发布源码位于 Standalone/BP 和 Standalone/RP。旧版构建工具与预览仅供历史参考。
+
+[下载 1.1.5](https://github.com/LindongCityServer/LDLamp/releases/tag/v1.1.5)
+
+---
+
+## 历史版本说明
+
 # LD Lamp Lite
 
 [下载 0.4.12](https://github.com/LindongCityServer/LDLamp/releases/tag/v0.4.12) · [使用说明](使用说明.md) · [MIT](LICENSE)
@@ -17,3 +31,5 @@
 实体切角使每节竖杆从 2 个长方体增加至 4 个。未重新进行大规模性能测试。
 
 仓库中的 viewer.html、配方表和旧图册保留作历史设计参考，当前安装方式以上文为准。
+
+

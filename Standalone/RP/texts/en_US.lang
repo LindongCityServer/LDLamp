@@ -1,5 +1,11 @@
-ldlamp:lights=LD Lamp · Street Lighting
-tile.ldlamp:pole.name=LD Lamp · P Pole
-tile.ldlamp:straight.name=LD Lamp · A Straight
-tile.ldlamp:sweep.name=LD Lamp · B Sweep
-tile.ldlamp:hook.name=LD Lamp · C Hook
+ldlamp:lights=Beichen Lighting · Lighting System
+tile.ldlamp:pole.name=Beichen Lighting · P Pole
+tile.ldlamp:straight.name=Beichen Lighting · A Straight
+tile.ldlamp:sweep.name=Beichen Lighting · B Sweep
+tile.ldlamp:hook.name=Beichen Lighting · C Hook
+
+tile.ldlamp:facade.name=Beichen Lighting · Architectural Lighting
+
+tile.ldlamp:fixture.name=Beichen Lighting · General Lighting
+
+tile.ldlamp:control.name=Beichen Lighting · Smart Lighting Cabinet

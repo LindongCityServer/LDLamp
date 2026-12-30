@@ -1,1 +1,1 @@
-{"resource_pack_name":"ldlamp_lite","texture_name":"atlas.terrain","texture_data":{"ldlamp_silver":{"textures":"textures/blocks/ldlamp_silver"},"ldlamp_carbon":{"textures":"textures/blocks/ldlamp_carbon"},"ldlamp_blue":{"textures":"textures/blocks/ldlamp_blue"},"ldlamp_lens":{"textures":"textures/blocks/ldlamp_lens"}}}
+{"resource_pack_name":"ldlamp_lite","texture_name":"atlas.terrain","texture_data":{"ldlamp_axis":{"textures":"textures/blocks/axis"}}}

@@ -77,6 +77,7 @@ function bind(c,b,t,g,fast=false,cache){
 function link(p,b,t,g){
  const c=auth(p,b),k='md'+key(t),old=read(k)
  check(t.typeId===MD&&t.dimension.id===b.dimension.id,'请选择 MonoDeco 开关')
+ check(!old?.direct,'此开关已直连，请先移除直连灯具')
  check(!old||old.cab===key(b),'请先从原控制柜解绑')
  permit(t,c.owner)
  if(old&&old.g===g){
@@ -136,6 +137,7 @@ function apply91(b,c,v,group=-1,scene=null,onlyRoad=false,zone=null){
 function mono(t){
  const link=read('md'+key(t))
  if(!link)return
+ if(link.direct)return switch12(t,link,false)
  const b=block(t.dimension,link.a),c=b?.typeId===CT&&read(key(b))
  if(c&&c.links.includes(key(t))){
   const on=t.permutation.getState('md3:inout')
@@ -198,6 +200,7 @@ system.beforeEvents.startup.subscribe(({blockComponentRegistry:r})=>{
  })
 })
 world.afterEvents.playerPlaceBlock.subscribe(({block:b,player:p})=>{
+ retire12(b,b.typeId)
  if(light(b)||b.typeId===MD)recordOwner(b,p.id)
  if(b.typeId===CT){cabinets95.delete(key(b));save(key(b),create(p.id))}
 })
@@ -213,7 +216,7 @@ world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:p}
  if(heads96.has(p.type.id)||['ldlamp:fixture','ldlamp:facade',MD].includes(p.type.id))recordOwner(b,null)
  if(p.type.id===CT)clean(b)
  if(['ldlamp:fixture','ldlamp:facade'].includes(p.type.id))memory(b,null)
- if(p.type.id===MD)save('md'+key(b),null)
+ retire12(b,p.type.id)
 })
 world.afterEvents.playerLeave.subscribe(({playerId:id})=>{
  undo10.delete(id);tap10.delete(id);selected.delete(id);for(const k of ['fixture','facade'])preset.delete(id+'ldlamp:'+k)
@@ -397,6 +400,7 @@ function panel(p,b,page=0){
 }
 world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
  const {player:p,block:b}=e,t=b.typeId,brush=e.itemStack?.typeId===BR,s=selected.get(p.id),sneak=p.isSneaking
+ if(interact12(e,p,b,s,brush,sneak))return
  if(brush&&s?.mode==='quick10')return handle10(e,p,b,s)
  if(road96(b)&&brush&&!usingBrush96(p,b))return
  if(t===MD&&!brush){
@@ -1829,7 +1833,7 @@ function roadInfo96(t){
 }
 export function usingBrush96(p,t){
  const s=selected.get(p.id)
- return !!s&&(s.mode==='quick10'||['claim','matrix','area'].includes(s.mode)||road96(t)&&p.isSneaking&&s.mode==='bind')
+ return !!s&&(s.mode==='direct12'||s.mode==='quick10'||['claim','matrix','area'].includes(s.mode)||road96(t)&&p.isSneaking&&s.mode==='bind')
 }
 export function finish96(p,t){
  if(!road96(t))return true
@@ -2527,4 +2531,158 @@ function advance11(j){
   j.local=elapsed
   if(j.render)for(const view of j.render)view.advance()
  }
+}
+
+// Direct residential circuits. A generation identifies a placed lamp, not a coordinate.
+const residential12=b=>b.typeId==='ldlamp:fixture'||b.typeId==='ldlamp:facade'
+const token12=b=>'lamp12:'+key(b)
+const binding12=b=>'md'+key(b)
+function retire12(b,type){
+ if(type===MD){
+  save(binding12(b),null)
+  for(const [id,s] of selected)if(s.mode==='direct12'&&s.dim===b.dimension.id&&String(s.a)===String(pos(b)))selected.delete(id)
+ }
+ if(type==='ldlamp:fixture'||type==='ldlamp:facade')world.setDynamicProperty(token12(b),undefined)
+}
+function begin12(p,b){
+ permit(b,p.id)
+ const v=read(binding12(b))
+ check(!v||v.direct===p.id,'此开关已绑定控制柜，请先从原柜解绑')
+ const s={mode:'direct12',dim:b.dimension.id,a:pos(b),until:system.currentTick+2400}
+ selected.set(p.id,s)
+ return '开关直连 · 已绑 '+(v?.rows.length||0)+' 盏。刷灯添加或移除，潜行刷两个角批量添加，再刷此开关完成。'
+}
+function source12(p,s){
+ check(p.isValid&&selected.get(p.id)===s&&p.dimension.id===s.dim,'直连已取消或维度已变更')
+ const b=block(p.dimension,s.a)
+ check(b?.typeId===MD,'开关已拆除或未加载')
+ permit(b,p.id)
+ const v=read(binding12(b))
+ check(!v||v.direct===p.id,'开关绑定已变化')
+ return [b,v||{direct:p.id,rows:[]}]
+}
+function update12(p,s,points,single){
+ const [b,v]=source12(p,s),cache=ownership()
+ let added=0,removed=0
+ v.rows=v.rows.filter(([a,id])=>world.getDynamicProperty('lamp12:'+s.dim+'@'+a.join(','))===id)
+ const rows=new Map(v.rows.map(row=>[row[0].join(),row]))
+ for(const a of points){
+  const t=block(b.dimension,a)
+  check(t,'选区未加载，未保存')
+  if(!residential12(t)||cache.get(t)!==p.id){check(!single,'只能绑定自己放置的室内灯或建筑亮化灯');continue}
+  const k=a.join()
+  if(rows.has(k)){
+   if(single){rows.delete(k);removed++}
+  }else{rows.set(k,[a,null]);added++}
+ }
+ check(rows.size<=128,'每个直连开关最多 128 盏，请缩小范围')
+ const pending=[]
+ v.rows=[...rows.values()]
+ for(const row of v.rows)if(!row[1]){
+  const k='lamp12:'+s.dim+'@'+row[0].join(',')
+  row[1]=world.getDynamicProperty(k)
+  if(!row[1]){
+   row[1]=Date.now().toString(36)+Math.random().toString(36).slice(2,10)
+   pending.push([k,row[1]])
+  }
+ }
+ check(JSON.stringify(v).length<10000,'绑定数据过大，请减少灯具')
+ for(const [k,id] of pending)world.setDynamicProperty(k,id)
+ save(binding12(b),v.rows.length?v:null)
+ s.until=system.currentTick+2400
+ return '新增 '+added+' 盏，移除 '+removed+' 盏，共 '+v.rows.length+' 盏。刷原开关完成。'
+}
+let scanning12=false
+function select12(p,t,s,sneak){
+ if(t.typeId===MD||t.typeId===CT){
+  selected.delete(p.id)
+  if(s.busy)return '本次框选已取消，之前的绑定不变'
+  if(t.typeId===MD&&s.dim===t.dimension.id&&String(s.a)===String(pos(t)))return '直连已保存，空手点开关即可控制'
+  return '已退出直连，请重新点击目标'
+ }
+ check(!s.busy,'正在框选，请稍候')
+ source12(p,s)
+ if(!s.first&&!sneak)return update12(p,s,[pos(t)],true)
+ if(!s.first){s.first=pos(t);return '已选第一角，请刷对角。只添加自己的灯。'}
+ const a=s.first,b=pos(t);delete s.first
+ const lo=a.map((x,i)=>Math.min(x,b[i])),[w,h,d]=a.map((x,i)=>Math.abs(x-b[i])+1)
+ check(w*h*d<=4096,'选区超过 4096 格，请重新选两个角')
+ check(!scanning12,'其他房间正在框选，请稍后重试')
+ s.busy=scanning12=true
+ const found=[]
+ let n=0
+ function scan(){
+  try{
+   source12(p,s)
+   const cache=ownership()
+   for(let end=Math.min(n+128,w*h*d);n<end;n++){
+    const point=[lo[0]+n%w,lo[1]+Math.floor(n/w/d),lo[2]+Math.floor(n/w)%d],lamp=block(p.dimension,point)
+    check(lamp,'选区未加载，请靠近后重新选择')
+    if(residential12(lamp)&&cache.get(lamp)===p.id)found.push(point)
+    check(found.length<=128,'选中超过 128 盏，请缩小范围')
+   }
+   if(n<w*h*d){system.run(scan);return}
+   p.sendMessage(update12(p,s,found,false))
+  }catch(e){if(p.isValid)p.sendMessage(e.message)}
+  s.busy=scanning12=false
+ }
+ system.run(scan)
+ return '正在识别房间灯具'
+}
+function switch12(b,v,manual){
+ const cache=ownership(),live=[],keep=[]
+ permit(b,v.direct,cache)
+ let missing=0
+ for(const row of v.rows){
+  const [a,id]=row
+  if(world.getDynamicProperty('lamp12:'+b.dimension.id+'@'+a.join(','))!==id)continue
+  const t=block(b.dimension,a)
+  if(!t){missing++;keep.push(row);continue}
+  if(!residential12(t)||cache.get(t)!==v.direct)continue
+  keep.push(row);live.push([t,info(t)])
+ }
+ const k=binding12(b)
+ if(keep.length!==v.rows.length){v.rows=keep;save(k,keep.length?v:null)}
+ check(!missing,'有灯具未加载，请靠近后再试')
+ check(live.length,'原灯具已拆除，请重新绑定')
+ const off=live.some(([,i])=>i.color!==0)
+ const plans=[]
+ for(const [t,i] of live){
+  const m=off?null:memory(t)
+  const next=target(i,off?0:-1,m?.[0]===i.id?m[1]:1)
+  if(next!==i.n)plans.push([t,i,next])
+ }
+ quota(plans.length)
+ for(const [t,i,next] of plans){
+  if(off&&i.c.length>2)memory(t,[i.id,i.color])
+  paint(t,i,next,true)
+ }
+ if(manual)b.setPermutation(b.permutation.withState('md3:inout',off?0:1))
+}
+function interact12(e,p,b,s,brush,sneak){
+ if(s?.mode==='direct12'&&system.currentTick>s.until){selected.delete(p.id);s=null}
+ const direct=s?.mode==='direct12'
+ if(brush&&(direct||(!s&&b.typeId===MD))){
+  e.cancel=true
+  if(e.isFirstEvent!==false)system.run(()=>safe(p,()=>{
+   check(b.isValid&&p.isValid,'目标已失效')
+   check((selected.get(p.id)??null)===(s??null),'选择已变化')
+   if(direct)return select12(p,b,s,sneak)
+   check(b.typeId===MD,'开关已变化')
+   return begin12(p,b)
+  }))
+  return true
+ }
+ if(!e.itemStack&&b.typeId===MD&&read(binding12(b))?.direct){
+  e.cancel=true
+  if(e.isFirstEvent!==false)system.run(()=>safe(p,()=>{
+   check(b.isValid&&b.typeId===MD,'开关已拆除')
+   const v=read(binding12(b))
+   check(v?.direct,'已解除直连')
+   if(direct)selected.delete(p.id)
+   switch12(b,v,true)
+  }))
+  return true
+ }
+ return false
 }

@@ -1,8 +1,10 @@
-# LDLamp 1.1.5
+# LDLamp 1.2.0 · MonoDeco 开关直连
 
-统一节目单支持灯效、文字、图案、收藏节目和日常照明。透明点阵屏每格使用两个模型面，保留 8×8 点阵和 25% 发光覆盖率。远景和透明排序仍需客户端验证。
+住宅灯具无需控制柜。用原版刷子点 MonoDeco 开关，再点灯具，最后刷原开关完成绑定。空手点开关控制照明。潜行刷两个对角可批量添加，给第二个开关绑定相同灯具即可双控。
 
-使用基岩版 1.26.60 和 Beta APIs。升级前备份世界、旧包与自定义内容。安装附件中的 mcaddon，或同时更新行为包和资源包。资源包内含 PBR 材质，保留原有 PBR 设置。校验值见 SHA256SUMS.txt。
+- 单开关最多 128 盏，框选最多 4096 格。重启保留绑定和关灯前光色。
+- 已有控制柜绑定继续有效。直连需要另行安装 MonoDeco Plus。
+- 保留原有节目单与 PBR 材质。基岩版 1.26.60，沿用 Beta APIs。升级前备份世界、旧包和自定义节目。
+- 安装 mcaddon 或同时更新 BP、RP。独立 PBR 覆盖包供原来启用该覆盖包的世界使用。
 
-当前发布源码位于 Standalone/BP 和 Standalone/RP。旧版构建工具与预览仅供历史参考。
-使用 python release.py 从当前源码打包，输出位于 release-build。覆盖包按原世界配置选择，无需同时启用 PBR 与 RTX。
+[直连操作说明](https://github.com/LindongCityServer/LDLamp/blob/v1.2.0/开关直连.md) · [节目单](https://github.com/LindongCityServer/LDLamp/blob/v1.2.0/节目单.md)

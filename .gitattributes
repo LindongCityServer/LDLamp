@@ -1,0 +1,6 @@
+
+# Keep shipped pack bytes identical to the release assets.
+/Standalone/PBR/manifest.json -text
+/Standalone/PBR/textures/terrain_texture.json -text
+/Standalone/BP/OFL.txt -text
+/Standalone/BP/scripts/brush.js -text
